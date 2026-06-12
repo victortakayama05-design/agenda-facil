@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Agenda Fácil</title>
+
+<!-- ====================================================================== -->
+<!--  CONFIG  —  PERSONALIZAÇÃO DO CLIENTE (leva menos de 2 minutos)        -->
+<!--  Altere SOMENTE os valores entre aspas abaixo. Não mexa em mais nada.  -->
+<!-- ====================================================================== -->
+<script>
+const CONFIG = {
+  nomeNegocio:     "Barbearia do Zé",          // Nome que aparece no topo
+  corPrimaria:     "#0d6efd",                   // Cor principal do app (ex.: #0d6efd, #16a34a, #b91c1c)
+  whatsappNegocio: "5511999999999",             // WhatsApp do comércio (só números, com 55 + DDD)
+  emojiLogo:       "💈",                         // Emoji que vira o "logo" e o ícone do atalho
+  rodape:          "Sistema exclusivo da Barbearia do Zé"
+};
+/* ----------------------------------------------------------------------- */
+/* Fim do CONFIG. Daqui para baixo é o motor do app — não precisa alterar. */
+/* ----------------------------------------------------------------------- */
+</script>
+
+<style>
+:root{
+  --cor: #0d6efd;
+  --cor-rgb: 13,110,253;
+  --cor-escura: #0a58ca;
+  --cor-contraste: #ffffff;
+  --bg: #eef2f7;
+  --card: #ffffff;
+  --texto: #1f2937;
+  --texto-suave: #6b7280;
+  --borda: #e5e7eb;
+  --sombra: 0 6px 20px rgba(15,23,42,.08);
+  --sombra-forte: 0 12px 32px rgba(15,23,42,.18);
+  --raio: 16px;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+html,body{margin:0;padding:0;}
+body{
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size:16px; line-height:1.45; color:var(--texto);
+  background:var(--bg);
+  -webkit-text-size-adjust:100%;
+}
+button{font-family:inherit; font-size:16px; cursor:pointer; border:none; background:none;}
+input,select,textarea{font-family:inherit; font-size:16px;}
+
+/* ===== Estrutura ===== */
+#app{max-width:760px; margin:0 auto; min-height:100vh; background:var(--bg); position:relative;}
+
+header.topo{
+  background:linear-gradient(135deg, var(--cor), var(--cor-escura));
+  color:var(--cor-contraste);
+  padding:14px 18px calc(14px + env(safe-area-inset-top));
+  padding-top:calc(14px + env(safe-area-inset-top));
+  position:sticky; top:0; z-index:30;
+  border-radius:0 0 22px 22px;
+  box-shadow:var(--sombra);
+}
+.topo-linha{display:flex; align-items:center; gap:12px;}
+.topo-logo{font-size:30px; line-height:1;}
+.topo-nome{font-size:20px; font-weight:800; letter-spacing:.2px;}
+.topo-sub{font-size:13px; opacity:.9; margin-top:1px;}
+
+main{padding:14px 14px 170px;}
+
+/* ===== Banner de backup ===== */
+.banner-backup{
+  background:#fff7ed; border:1px solid #fdba74; color:#9a3412;
+  border-radius:14px; padding:14px; margin:0 0 14px;
+  box-shadow:var(--sombra);
+}
+.banner-backup b{display:block; font-size:15px; margin-bottom:4px;}
+.banner-backup p{margin:0 0 10px; font-size:14px;}
+.banner-backup .acoes{display:flex; gap:8px; flex-wrap:wrap;}
+
+/* ===== Resumo do topo ===== */
+.resumo{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px;}
+.resumo .bloco{
+  background:var(--card); border-radius:14px; padding:12px 10px; text-align:center;
+  box-shadow:var(--sombra);
+}
+.resumo .valor{font-size:20px; font-weight:800; color:var(--cor); line-height:1.1;}
+.resumo .rotulo{font-size:11.5px; color:var(--texto-suave); margin-top:3px; line-height:1.2;}
+@media (max-width:359px){ .resumo{grid-template-columns:1fr 1fr;} .resumo .bloco:first-child{grid-column:1/3;} }
+
+/* ===== Tira da semana ===== */
+.semana{display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; margin-bottom:12px; scrollbar-width:none;}
+.semana::-webkit-scrollbar{display:none;}
+.dia-pill{
+  flex:1 0 auto; min-width:44px; background:var(--card); border:2px solid transparent;
+  border-radius:14px; padding:8px 4px; text-align:center; box-shadow:var(--sombra); cursor:pointer;
+}
+.dia-pill .dsem{font-size:11px; color:var(--texto-suave); text-transform:uppercase; font-weight:700;}
+.dia-pill .dnum{font-size:18px; font-weight:800; margin-top:2px;}
+.dia-pill .ponto{height:6px; width:6px; border-radius:50%; background:var(--cor); margin:4px auto 0; opacity:0;}
+.dia-pill.tem .ponto{opacity:1;}
+.dia-pill.sel{border-color:var(--cor); background:rgba(var(--cor-rgb),.08);}
+.dia-pill.sel .dnum{color:var(--cor);}
+.dia-pill.hoje .dsem{color:var(--cor);}
+
+/* ===== Navegação do dia ===== */
+.nav-dia{display:flex; align-items:center; gap:8px; margin-bottom:12px;}
+.nav-dia .seta{
+  width:46px; height:46px; border-radius:12px; background:var(--card); box-shadow:var(--sombra);
+  font-size:22px; display:flex; align-items:center; justify-content:center; color:var(--cor); flex:0 0 auto;
+}
+.nav-dia .data-atual{flex:1; text-align:center;}
+.nav-dia .data-atual .grande{font-size:17px; font-weight:800; text-transform:capitalize;}
+.nav-dia .data-atual .peq{font-size:12.5px; color:var(--texto-suave);}
+.btn-hoje{
+  background:rgba(var(--cor-rgb),.12); color:var(--cor); font-weight:700; font-size:13px;
+  padding:6px 12px; border-radius:20px;
+}
+
+.barra-acoes{display:flex; gap:8px; margin-bottom:14px;}
+.barra-acoes .btn{flex:1;}
+
+/* ===== Linha do tempo ===== */
+.aberto-info{font-size:12.5px; color:var(--texto-suave); text-align:center; margin-bottom:10px;}
+.linha{position:relative; padding-left:4px;}
+.item{display:flex; gap:10px; margin-bottom:12px; position:relative;}
+.item-hora{
+  flex:0 0 58px; text-align:right; padding-top:8px; position:relative;
+}
+.item-hora .ini{font-weight:800; font-size:15px;}
+.item-hora .fim{font-size:12px; color:var(--texto-suave);}
+.rail{flex:0 0 14px; position:relative;}
+.rail::before{content:""; position:absolute; left:6px; top:0; bottom:-12px; width:2px; background:var(--borda);}
+.item:last-child .rail::before{bottom:50%;}
+.rail .bolinha{
+  position:absolute; left:1px; top:12px; width:12px; height:12px; border-radius:50%;
+  background:var(--cor); border:2px solid #fff; box-shadow:0 0 0 2px var(--borda);
+}
+.cartao{
+  flex:1; background:var(--card); border-radius:14px; padding:12px 14px;
+  box-shadow:var(--sombra); border-left:6px solid var(--cor);
+  cursor:pointer; min-height:48px; position:relative; overflow:hidden;
+}
+.cartao .nome{font-weight:800; font-size:16px; display:flex; align-items:center; gap:6px;}
+.cartao .serv{font-size:14px; color:var(--texto-suave); margin-top:2px;}
+.cartao .baixo{display:flex; align-items:center; justify-content:space-between; margin-top:8px; gap:8px;}
+.cartao .preco{font-weight:800; font-size:15px;}
+.badge-status{
+  font-size:12px; font-weight:800; padding:4px 10px; border-radius:20px; color:#fff; white-space:nowrap;
+}
+.cartao.cancelado{opacity:.55;}
+.cartao.cancelado .nome{text-decoration:line-through;}
+.conflito-fita{
+  display:inline-block; background:#dc2626; color:#fff; font-size:11px; font-weight:800;
+  padding:2px 8px; border-radius:6px; margin-top:6px;
+}
+.cartao.bloqueio{
+  background:repeating-linear-gradient(45deg,#f1f5f9,#f1f5f9 10px,#e2e8f0 10px,#e2e8f0 20px);
+  border-left-color:#64748b; cursor:pointer;
+}
+.cartao.bloqueio .nome{color:#475569;}
+
+.vazio{
+  text-align:center; padding:40px 20px; color:var(--texto-suave);
+}
+.vazio .emj{font-size:46px;}
+.vazio p{margin:10px 0 0; font-size:15px;}
+
+/* ===== Botões ===== */
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  min-height:50px; padding:0 18px; border-radius:14px; font-weight:700; font-size:16px;
+  background:var(--card); color:var(--texto); box-shadow:var(--sombra); width:100%;
+}
+.btn.primario{background:var(--cor); color:var(--cor-contraste); box-shadow:0 6px 16px rgba(var(--cor-rgb),.35);}
+.btn.suave{background:rgba(var(--cor-rgb),.10); color:var(--cor); box-shadow:none;}
+.btn.perigo{background:#dc2626; color:#fff; box-shadow:0 6px 16px rgba(220,38,38,.3);}
+.btn.fantasma{background:transparent; box-shadow:none; border:2px solid var(--borda); color:var(--texto);}
+.btn:active{transform:scale(.98);}
+.btn.menor{min-height:42px; font-size:14px; padding:0 12px;}
+
+/* ===== Botão flutuante (Novo horário) ===== */
+.fab{
+  position:fixed; left:50%; transform:translateX(-50%);
+  bottom:calc(74px + env(safe-area-inset-bottom)); z-index:40;
+  background:var(--cor); color:var(--cor-contraste);
+  font-size:17px; font-weight:800; padding:15px 26px; border-radius:30px;
+  box-shadow:0 10px 26px rgba(var(--cor-rgb),.45);
+  display:flex; align-items:center; gap:8px; max-width:calc(100% - 28px); white-space:nowrap;
+}
+.fab:active{transform:translateX(-50%) scale(.97);}
+
+/* ===== Navegação inferior ===== */
+.nav-inf{
+  position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+  width:100%; max-width:760px; background:#fff;
+  display:flex; border-top:1px solid var(--borda); z-index:35;
+  padding-bottom:env(safe-area-inset-bottom);
+  box-shadow:0 -4px 20px rgba(15,23,42,.06);
+}
+.nav-inf button{
+  flex:1; padding:8px 4px 9px; display:flex; flex-direction:column; align-items:center; gap:2px;
+  color:var(--texto-suave); font-size:11.5px; font-weight:700;
+}
+.nav-inf button .ic{font-size:22px; line-height:1;}
+.nav-inf button.ativo{color:var(--cor);}
+
+/* ===== Páginas (Serviços, Clientes, Ajustes) ===== */
+.pagina-titulo{font-size:22px; font-weight:800; margin:4px 0 14px;}
+.secao-titulo{font-size:13px; font-weight:800; color:var(--texto-suave); text-transform:uppercase; letter-spacing:.5px; margin:22px 0 10px;}
+.lista-item{
+  background:var(--card); border-radius:14px; padding:14px; box-shadow:var(--sombra);
+  margin-bottom:10px; display:flex; align-items:center; gap:12px;
+}
+.lista-item .info{flex:1; min-width:0;}
+.lista-item .info .t{font-weight:800; font-size:16px;}
+.lista-item .info .d{font-size:13.5px; color:var(--texto-suave); margin-top:2px;}
+.lista-item .pos{font-weight:800; color:var(--cor); text-align:right; white-space:nowrap;}
+.mini-btn{
+  width:42px; height:42px; flex:0 0 auto; border-radius:12px; background:rgba(var(--cor-rgb),.10);
+  color:var(--cor); font-size:18px; display:flex; align-items:center; justify-content:center;
+}
+.card-ajuste{background:var(--card); border-radius:16px; padding:16px; box-shadow:var(--sombra); margin-bottom:14px;}
+.card-ajuste h3{margin:0 0 4px; font-size:16px;}
+.card-ajuste p.ajuda{margin:0 0 12px; font-size:13.5px; color:var(--texto-suave);}
+
+/* ===== Formulários ===== */
+.campo{margin-bottom:14px;}
+.campo > label{display:block; font-weight:700; font-size:14.5px; margin-bottom:6px;}
+.campo input, .campo select, .campo textarea{
+  width:100%; padding:13px 14px; border:2px solid var(--borda); border-radius:12px; background:#fff;
+  color:var(--texto);
+}
+.campo input:focus, .campo select:focus, .campo textarea:focus{outline:none; border-color:var(--cor);}
+.campo textarea{min-height:90px; resize:vertical;}
+.campo .dica{font-size:12.5px; color:var(--texto-suave); margin-top:5px;}
+.linha2{display:flex; gap:10px;}
+.linha2 > *{flex:1;}
+.chips{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;}
+.chip{
+  padding:8px 14px; border-radius:20px; background:#f1f5f9; font-weight:700; font-size:14px; color:var(--texto);
+  border:2px solid transparent;
+}
+.chip.sel{background:rgba(var(--cor-rgb),.12); border-color:var(--cor); color:var(--cor);}
+
+.aviso-form{padding:12px 14px; border-radius:12px; font-size:14px; font-weight:600; margin-bottom:14px;}
+.aviso-form.conflito{background:#fef2f2; border:1px solid #fca5a5; color:#b91c1c;}
+.aviso-form.falta{background:#fff7ed; border:1px solid #fdba74; color:#9a3412;}
+.aviso-form.ok{background:#f0fdf4; border:1px solid #86efac; color:#166534;}
+
+/* ===== Modais / folha ===== */
+.overlay{
+  position:fixed; inset:0; background:rgba(15,23,42,.5); z-index:50;
+  display:none; align-items:flex-end; justify-content:center;
+}
+.overlay.ativo{display:flex;}
+.folha{
+  background:#fff; width:100%; max-width:760px; max-height:92vh; overflow-y:auto;
+  border-radius:22px 22px 0 0; padding:18px 18px calc(24px + env(safe-area-inset-bottom));
+  box-shadow:var(--sombra-forte); animation:subir .22s ease;
+}
+@keyframes subir{from{transform:translateY(40px); opacity:.4;} to{transform:translateY(0); opacity:1;}}
+.folha-cabeca{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;}
+.folha-cabeca h2{margin:0; font-size:19px; font-weight:800;}
+.fechar{width:40px; height:40px; border-radius:50%; background:#f1f5f9; font-size:20px; color:var(--texto-suave); flex:0 0 auto;}
+@media (min-width:560px){
+  .overlay{align-items:center;}
+  .folha{border-radius:22px; max-height:88vh; margin:0 14px;}
+}
+
+/* Detalhe do agendamento */
+.det-linha{display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--borda); font-size:15px;}
+.det-linha .ic{font-size:20px; width:26px; text-align:center;}
+.det-linha:last-of-type{border-bottom:none;}
+.status-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0;}
+.status-btn{
+  min-height:54px; border-radius:14px; font-weight:800; font-size:15px; color:#fff;
+  display:flex; align-items:center; justify-content:center; gap:6px; opacity:.55;
+  border:3px solid transparent;
+}
+.status-btn.atual{opacity:1; border-color:rgba(0,0,0,.18); box-shadow:var(--sombra);}
+
+.toast{
+  position:fixed; bottom:calc(150px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%);
+  background:#1f2937; color:#fff; padding:12px 20px; border-radius:30px; font-weight:700; font-size:14.5px;
+  z-index:60; box-shadow:var(--sombra-forte); opacity:0; pointer-events:none; transition:opacity .25s; max-width:90%;
+  text-align:center;
+}
+.toast.ver{opacity:1;}
+
+footer.rodape{text-align:center; font-size:12px; color:var(--texto-suave); padding:18px 14px;}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topo">
+    <div class="topo-linha">
+      <div class="topo-logo" id="topoLogo">💈</div>
+      <div>
+        <div class="topo-nome" id="topoNome">Agenda</div>
+        <div class="topo-sub" id="topoSub">Sua agenda do dia</div>
+      </div>
+    </div>
+  </header>
+
+  <main id="conteudo"></main>
+
+  <button class="fab" id="fab" onclick="abrirNovoAg()">＋ Novo horário</button>
+
+  <nav class="nav-inf">
+    <button id="nav-hoje"     onclick="irPara('hoje')"><span class="ic">🗓️</span>Agenda</button>
+    <button id="nav-servicos" onclick="irPara('servicos')"><span class="ic">🏷️</span>Serviços</button>
+    <button id="nav-clientes" onclick="irPara('clientes')"><span class="ic">👥</span>Clientes</button>
+    <button id="nav-ajustes"  onclick="irPara('ajustes')"><span class="ic">⚙️</span>Ajustes</button>
+  </nav>
+</div>
+
+<div class="overlay" id="overlay" onclick="if(event.target===this)fecharModal()">
+  <div class="folha" id="modalConteudo"></div>
+</div>
+<div class="overlay" id="confirmOverlay" style="z-index:55; align-items:center;">
+  <div class="folha" id="confirmConteudo" style="max-width:420px; border-radius:22px; margin:0 14px;"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================= */
+/*  AGENDA FÁCIL — motor do app                                  */
+/* ============================================================= */
+const PREFIXO = "agendafacil_";
+
+/* ---------- utilidades ---------- */
+const z = n => String(n).padStart(2,'0');
+const $ = id => document.getElementById(id);
+function esc(s){return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function repTodos(str, de, para){ return str.split(de).join(para); }
+
+const DSEM   = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const DSEMA  = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const MESES  = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+
+function ymd(d){ return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate()); }
+function parseYmd(s){ const p=s.split('-').map(Number); return new Date(p[0],p[1]-1,p[2]); }
+function hojeYmd(){ return ymd(new Date()); }
+function horaToMin(h){ if(!h) return 0; const p=h.split(':').map(Number); return p[0]*60+(p[1]||0); }
+function minToHora(m){ m=((m%1440)+1440)%1440; return z(Math.floor(m/60))+':'+z(m%60); }
+function inicioSemana(d){ const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); const dow=(x.getDay()+6)%7; x.setDate(x.getDate()-dow); return x; }
+function dataLonga(s){ const d=parseYmd(s); return DSEM[d.getDay()]+', '+d.getDate()+' de '+MESES[d.getMonth()]; }
+function dataCurta(s){ const d=parseYmd(s); return z(d.getDate())+'/'+z(d.getMonth()+1); }
+function palavraQuando(s){
+  const a=parseYmd(s), b=parseYmd(hojeYmd());
+  const dif=Math.round((a-b)/86400000);
+  if(dif===0) return 'hoje';
+  if(dif===1) return 'amanhã';
+  if(dif===-1) return 'ontem';
+  return 'dia '+dataCurta(s);
+}
+function reais(v){ return 'R$ '+ (Number(v)||0).toLocaleString('pt-BR',{minimumFractionDigits:2, maximumFractionDigits:2}); }
+function primeiroNome(n){ return (n||'').trim().split(/\s+/)[0]||''; }
+function soDigitos(s){ return (s||'').replace(/\D/g,''); }
+function montarWhats(num){ let d=soDigitos(num); if(!d) return ''; if(d.length<=11 && d.slice(0,2)!=='55') d='55'+d; return d; }
+
+/* cor: hex -> rgb e claro/escuro/contraste */
+function hexParaRgb(h){ h=h.replace('#',''); if(h.length===3) h=h.split('').map(c=>c+c).join(''); return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]; }
+function escurecer(h,p){ const c=hexParaRgb(h).map(v=>Math.max(0,Math.round(v*(1-p)))); return '#'+c.map(v=>z(v.toString(16))).join(''); }
+function rgbaDe(h,a){ const c=hexParaRgb(h); return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')'; }
+function contrasteDe(h){ const c=hexParaRgb(h); const lum=(0.299*c[0]+0.587*c[1]+0.114*c[2]); return lum>150 ? '#1f2937' : '#ffffff'; }
+
+const STATUS = {
+  marcado:    {rotulo:'Marcado',    cor:'#f59e0b', ic:'🕒'},
+  confirmado: {rotulo:'Confirmado', cor:'#2563eb', ic:'👍'},
+  atendido:   {rotulo:'Atendido',   cor:'#16a34a', ic:'✅'},
+  faltou:     {rotulo:'Faltou',     cor:'#dc2626', ic:'❌'},
+  cancelado:  {rotulo:'Cancelado',  cor:'#94a3b8', ic:'🚫'}
+};
+
+/* ---------- estado ---------- */
+let estado = { servicos:[], agendamentos:[], bloqueios:[], ajustes:{}, meta:{} };
+let vista = 'hoje';
+let dataSel = hojeYmd();
+
+const AJUSTES_PADRAO = () => ({
+  horaAbertura:'08:00',
+  horaFechamento:'20:00',
+  mensagemLembrete:'Oi [nome]! Passando para confirmar seu horário de [servico] [quando] às [hora] aqui na [negocio]. Até lá! 😊'
+});
+
+function carregar(){
+  try{ estado.servicos     = JSON.parse(localStorage.getItem(PREFIXO+'servicos'))     || []; }catch(e){ estado.servicos=[]; }
+  try{ estado.agendamentos = JSON.parse(localStorage.getItem(PREFIXO+'agendamentos')) || []; }catch(e){ estado.agendamentos=[]; }
+  try{ estado.bloqueios    = JSON.parse(localStorage.getItem(PREFIXO+'bloqueios'))    || []; }catch(e){ estado.bloqueios=[]; }
+  try{ estado.ajustes      = Object.assign(AJUSTES_PADRAO(), JSON.parse(localStorage.getItem(PREFIXO+'ajustes'))||{}); }catch(e){ estado.ajustes=AJUSTES_PADRAO(); }
+  try{ estado.meta         = JSON.parse(localStorage.getItem(PREFIXO+'meta')) || {}; }catch(e){ estado.meta={}; }
+  if(!estado.meta.ultimoBackup) estado.meta.ultimoBackup = Date.now();
+  if(estado.meta.novosDesdeBackup==null) estado.meta.novosDesdeBackup = 0;
+  if(!estado.meta.primeiroUso) estado.meta.primeiroUso = Date.now();
+}
+function salvar(chave){ localStorage.setItem(PREFIXO+chave, JSON.stringify(estado[chave])); }
+function salvarTudo(){ ['servicos','agendamentos','bloqueios','ajustes','meta'].forEach(salvar); }
+function registrarNovo(){ estado.meta.novosDesdeBackup = (estado.meta.novosDesdeBackup||0)+1; salvar('meta'); }
+
+/* ---------- inicialização ---------- */
+function init(){
+  // aplica CONFIG
+  const c = CONFIG.corPrimaria || '#0d6efd';
+  document.documentElement.style.setProperty('--cor', c);
+  document.documentElement.style.setProperty('--cor-rgb', hexParaRgb(c).join(','));
+  document.documentElement.style.setProperty('--cor-escura', escurecer(c,0.18));
+  document.documentElement.style.setProperty('--cor-contraste', contrasteDe(c));
+  $('topoLogo').textContent = CONFIG.emojiLogo || '🗓️';
+  $('topoNome').textContent = CONFIG.nomeNegocio || 'Agenda';
+  $('topoSub').textContent  = 'Sua agenda do dia';
+  document.title = (CONFIG.nomeNegocio||'Agenda')+' — Agenda Fácil';
+  gerarIcones(c);
+
+  carregar();
+  irPara('hoje');
+}
+
+function gerarIcones(c){
+  let m=document.querySelector('meta[name=theme-color]'); if(!m){m=document.createElement('meta'); m.name='theme-color'; document.head.appendChild(m);} m.content=c;
+  try{
+    const cv=document.createElement('canvas'); cv.width=cv.height=180; const x=cv.getContext('2d');
+    x.fillStyle=c; x.fillRect(0,0,180,180);
+    x.font='110px serif'; x.textAlign='center'; x.textBaseline='middle';
+    x.fillText(CONFIG.emojiLogo||'🗓️', 90, 102);
+    const url=cv.toDataURL('image/png');
+    ['apple-touch-icon','icon'].forEach(rel=>{ let l=document.querySelector('link[rel="'+rel+'"]')||document.createElement('link'); l.rel=rel; l.href=url; document.head.appendChild(l); });
+  }catch(e){}
+  try{
+    const man={name:(CONFIG.nomeNegocio||'Agenda')+' — Agenda', short_name:'Agenda', display:'standalone', background_color:'#ffffff', theme_color:c, start_url:'.'};
+    const url='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(man));
+    let l=document.querySelector('link[rel="manifest"]')||document.createElement('link'); l.rel='manifest'; l.href=url; document.head.appendChild(l);
+  }catch(e){}
+}
+
+/* ---------- navegação ---------- */
+function irPara(v){
+  vista=v;
+  ['hoje','servicos','clientes','ajustes'].forEach(n=>{ const b=$('nav-'+n); if(b) b.classList.toggle('ativo', n===v); });
+  $('fab').style.display = (v==='hoje') ? 'flex' : 'none';
+  render();
+  window.scrollTo({top:0});
+}
+function render(){
+  if(vista==='hoje') renderHoje();
+  else if(vista==='servicos') renderServicos();
+  else if(vista==='clientes') renderClientes();
+  else if(vista==='ajustes') renderAjustes();
+  renderBanner();
+}
+
+/* ---------- banner de backup ---------- */
+function backupAtrasado(){
+  const m=estado.meta;
+  if(m.lembreteAteAmanha && Date.now()<m.lembreteAteAmanha) return false;
+  const dias = (Date.now()-(m.ultimoBackup||Date.now()))/86400000;
+  return dias>=7 || (m.novosDesdeBackup||0)>=30;
+}
+function renderBanner(){
+  const main=$('conteudo');
+  const antigo=document.querySelector('.banner-backup'); if(antigo) antigo.remove();
+  if(vista!=='hoje' || !backupAtrasado()) return;
+  const div=document.createElement('div');
+  div.className='banner-backup';
+  div.innerHTML='<b>💾 Faz tempo que você não salva sua cópia de segurança</b>'+
+    '<p>Salvar agora protege sua agenda se você trocar de celular ou limpar o aparelho.</p>'+
+    '<div class="acoes"><button class="btn primario menor" style="width:auto" onclick="fazerBackup()">Salvar agora</button>'+
+    '<button class="btn fantasma menor" style="width:auto" onclick="adiarLembrete()">Agora não</button></div>';
+  main.insertBefore(div, main.firstChild);
+}
+function adiarLembrete(){ estado.meta.lembreteAteAmanha=Date.now()+86400000; salvar('meta'); renderBanner(); }
+
+/* ============================================================= */
+/*  VISTA: AGENDA DO DIA                                          */
+/* ============================================================= */
+function eventosDoDia(dia){
+  const lista=[];
+  estado.agendamentos.filter(a=>a.data===dia).forEach(a=>{
+    const ini=horaToMin(a.horaInicio);
+    lista.push({tipo:'ag', id:a.id, ref:a, ini, fim:ini+(a.duracao||30)});
+  });
+  estado.bloqueios.filter(b=>b.data===dia).forEach(b=>{
+    lista.push({tipo:'bl', id:b.id, ref:b, ini:horaToMin(b.horaInicio), fim:horaToMin(b.horaFim)});
+  });
+  lista.sort((a,b)=> a.ini-b.ini || a.fim-b.fim);
+  // marca conflitos (ignora cancelados)
+  const ativos = lista.filter(e=> !(e.tipo==='ag' && e.ref.status==='cancelado'));
+  ativos.forEach(e=> e.conflito=false);
+  for(let i=0;i<ativos.length;i++) for(let j=i+1;j<ativos.length;j++){
+    if(ativos[i].ini < ativos[j].fim && ativos[j].ini < ativos[i].fim){ ativos[i].conflito=true; ativos[j].conflito=true; }
+  }
+  return lista;
+}
+
+function valorPrevisto(dia){
+  return estado.agendamentos.filter(a=>a.data===dia && a.status!=='cancelado' && a.status!=='faltou')
+    .reduce((s,a)=> s+(Number(a.preco)||0), 0);
+}
+function valorSemana(dia){
+  const ini=inicioSemana(parseYmd(dia)); let t=0;
+  for(let i=0;i<7;i++){ const d=new Date(ini); d.setDate(ini.getDate()+i); t+=valorPrevisto(ymd(d)); }
+  return t;
+}
+
+function renderHoje(){
+  const a=estado.ajustes;
+  const eventos=eventosDoDia(dataSel);
+  const atend=estado.agendamentos.filter(x=>x.data===dataSel && x.status!=='cancelado').length;
+
+  let html='';
+  // resumo
+  html+='<div class="resumo">'+
+    '<div class="bloco"><div class="valor">'+atend+'</div><div class="rotulo">horário'+(atend===1?'':'s')+' no dia</div></div>'+
+    '<div class="bloco"><div class="valor">'+reaisCurto(valorPrevisto(dataSel))+'</div><div class="rotulo">previsto no dia</div></div>'+
+    '<div class="bloco"><div class="valor">'+reaisCurto(valorSemana(dataSel))+'</div><div class="rotulo">previsto na semana</div></div>'+
+  '</div>';
+
+  // tira da semana
+  html+='<div class="semana">'+tiraSemana()+'</div>';
+
+  // navegação do dia
+  const ehHoje = dataSel===hojeYmd();
+  html+='<div class="nav-dia">'+
+    '<button class="seta" onclick="navDia(-1)">‹</button>'+
+    '<div class="data-atual"><div class="grande">'+dataLonga(dataSel).split(',')[0]+'</div>'+
+      '<div class="peq">'+dataCurta(dataSel)+(ehHoje?' • hoje':'')+'</div></div>'+
+    '<button class="seta" onclick="navDia(1)">›</button>'+
+  '</div>';
+  if(!ehHoje) html+='<div style="text-align:center;margin-bottom:12px"><button class="btn-hoje" onclick="irHoje()">↩ Voltar para hoje</button></div>';
+
+  html+='<div class="barra-acoes"><button class="btn suave menor" onclick="abrirNovoBloqueio()">🔒 Bloquear horário</button></div>';
+
+  html+='<div class="aberto-info">Aberto das '+a.horaAbertura+' às '+a.horaFechamento+'</div>';
+
+  if(eventos.length===0){
+    html+='<div class="vazio"><div class="emj">🗓️</div><p>Nenhum horário marcado neste dia.<br>Toque em <b>＋ Novo horário</b> para começar.</p></div>';
+  }else{
+    html+='<div class="linha">';
+    eventos.forEach(ev=>{
+      if(ev.tipo==='bl'){
+        html+=itemHtml(ev, '🔒 '+esc(ev.ref.motivo||'Indisponível'), minToHora(ev.ini)+' às '+minToHora(ev.fim), '', '#64748b', 'bloqueio', false, "abrirDetalheBloqueio('"+ev.id+"')");
+      }else{
+        const ag=ev.ref; const st=STATUS[ag.status]||STATUS.marcado;
+        const sub=esc(ag.servicoNome||'Serviço');
+        const baixo='<div class="baixo"><span class="preco">'+(ag.preco>0?reais(ag.preco):'')+'</span>'+
+                    '<span class="badge-status" style="background:'+st.cor+'">'+st.ic+' '+st.rotulo+'</span></div>'+
+                    (ev.conflito?'<div class="conflito-fita">⚠️ Choque de horário</div>':'');
+        html+=itemHtml(ev, '👤 '+esc(ag.clienteNome), sub, baixo, st.cor, ag.status==='cancelado'?'cancelado':'', false, "abrirDetalhe('"+ag.id+"')");
+      }
+    });
+    html+='</div>';
+  }
+
+  $('conteudo').innerHTML=html;
+}
+
+function itemHtml(ev, titulo, sub, baixo, cor, classe, _x, onclick){
+  return '<div class="item">'+
+    '<div class="item-hora"><div class="ini">'+minToHora(ev.ini)+'</div><div class="fim">'+minToHora(ev.fim)+'</div></div>'+
+    '<div class="rail"><div class="bolinha" style="background:'+cor+'"></div></div>'+
+    '<div class="cartao '+classe+'" style="border-left-color:'+cor+'" onclick="'+onclick+'">'+
+      '<div class="nome">'+titulo+'</div>'+
+      (sub?'<div class="serv">'+sub+'</div>':'')+
+      (baixo||'')+
+    '</div></div>';
+}
+
+function reaisCurto(v){ v=Number(v)||0; if(v>=1000) return 'R$'+(v/1000).toFixed(v%1000===0?0:1).replace('.',',')+'k'; return 'R$'+v.toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:0}); }
+
+function tiraSemana(){
+  const ini=inicioSemana(parseYmd(dataSel)); let h='';
+  for(let i=0;i<7;i++){
+    const d=new Date(ini); d.setDate(ini.getDate()+i); const s=ymd(d);
+    const tem=estado.agendamentos.some(a=>a.data===s && a.status!=='cancelado') || estado.bloqueios.some(b=>b.data===s);
+    h+='<div class="dia-pill'+(s===dataSel?' sel':'')+(s===hojeYmd()?' hoje':'')+(tem?' tem':'')+'" onclick="selDia(\''+s+'\')">'+
+       '<div class="dsem">'+DSEMA[d.getDay()]+'</div><div class="dnum">'+d.getDate()+'</div><div class="ponto"></div></div>';
+  }
+  return h;
+}
+function navDia(d){ const x=parseYmd(dataSel); x.setDate(x.getDate()+d); dataSel=ymd(x); renderHoje(); renderBanner(); }
+function irHoje(){ dataSel=hojeYmd(); renderHoje(); renderBanner(); }
+function selDia(s){ dataSel=s; renderHoje(); renderBanner(); }
+
+/* ============================================================= */
+/*  DETALHE DO AGENDAMENTO                                        */
+/* ============================================================= */
+function buscarAg(id){ return estado.agendamentos.find(a=>a.id===id); }
+function buscarBloqueio(id){ return estado.bloqueios.find(b=>b.id===id); }
+
+function abrirDetalhe(id){
+  const ag=buscarAg(id); if(!ag) return;
+  const st=STATUS[ag.status]||STATUS.marcado;
+  const fim=minToHora(horaToMin(ag.horaInicio)+(ag.duracao||30));
+  let h='<div class="folha-cabeca"><h2>Detalhes do horário</h2><button class="fechar" onclick="fecharModal()">✕</button></div>';
+  h+='<div class="det-linha"><span class="ic">👤</span><div><b>'+esc(ag.clienteNome)+'</b></div></div>';
+  if(ag.clienteWhats) h+='<div class="det-linha"><span class="ic">📱</span><div>'+esc(ag.clienteWhats)+'</div></div>';
+  h+='<div class="det-linha"><span class="ic">🏷️</span><div>'+esc(ag.servicoNome||'Serviço')+'</div></div>';
+  h+='<div class="det-linha"><span class="ic">🕒</span><div>'+dataLonga(ag.data)+'<br><b>'+ag.horaInicio+' às '+fim+'</b></div></div>';
+  if(ag.preco>0) h+='<div class="det-linha"><span class="ic">💰</span><div><b>'+reais(ag.preco)+'</b></div></div>';
+  if(ag.obs) h+='<div class="det-linha"><span class="ic">📝</span><div>'+esc(ag.obs)+'</div></div>';
+
+  // faltas do cliente
+  const faltas=contarFaltas(ag.clienteWhats, ag.clienteNome, ag.id);
+  if(faltas>0) h+='<div class="aviso-form falta" style="margin-top:14px">⚠️ Este cliente já faltou '+faltas+' vez'+(faltas>1?'es':'')+'.</div>';
+
+  h+='<div style="font-weight:700;font-size:14px;margin:16px 0 4px">Marcar como:</div><div class="status-grid">';
+  ['confirmado','atendido','faltou','cancelado'].forEach(k=>{
+    const s=STATUS[k];
+    h+='<button class="status-btn'+(ag.status===k?' atual':'')+'" style="background:'+s.cor+'" onclick="definirStatus(\''+ag.id+'\',\''+k+'\')">'+s.ic+' '+s.rotulo+'</button>';
+  });
+  h+='</div>';
+
+  h+='<button class="btn primario" style="margin-bottom:10px" onclick="enviarWhats(\''+ag.id+'\')">💬 Mandar lembrete no WhatsApp</button>';
+  h+='<div class="linha2"><button class="btn fantasma" onclick="abrirEditarAg(\''+ag.id+'\')">✏️ Editar</button>'+
+     '<button class="btn fantasma" style="color:#dc2626;border-color:#fecaca" onclick="excluirAg(\''+ag.id+'\')">🗑️ Apagar</button></div>';
+  abrirModal(h);
+}
+
+function definirStatus(id,k){
+  const ag=buscarAg(id); if(!ag) return;
+  ag.status=k; salvar('agendamentos');
+  const s=STATUS[k];
+  toast(s.ic+' Marcado como '+s.rotulo);
+  abrirDetalhe(id); renderHoje();
+}
+
+function contarFaltas(whats, nome, ignorarId){
+  const w=soDigitos(whats); const n=(nome||'').trim().toLowerCase();
+  return estado.agendamentos.filter(a=>{
+    if(a.id===ignorarId || a.status!=='faltou') return false;
+    if(w && soDigitos(a.clienteWhats)===w) return true;
+    if(!w && n && (a.clienteNome||'').trim().toLowerCase()===n) return true;
+    return false;
+  }).length;
+}
+
+function enviarWhats(id){
+  const ag=buscarAg(id); if(!ag) return;
+  const num=montarWhats(ag.clienteWhats);
+  if(!num){ toast('Este cliente não tem WhatsApp cadastrado'); return; }
+  let msg=estado.ajustes.mensagemLembrete||'';
+  msg=repTodos(msg,'[nome]', primeiroNome(ag.clienteNome));
+  msg=repTodos(msg,'[servico]', ag.servicoNome||'seu horário');
+  msg=repTodos(msg,'[hora]', ag.horaInicio);
+  msg=repTodos(msg,'[data]', dataCurta(ag.data));
+  msg=repTodos(msg,'[quando]', palavraQuando(ag.data));
+  msg=repTodos(msg,'[negocio]', CONFIG.nomeNegocio||'');
+  window.open('https://wa.me/'+num+'?text='+encodeURIComponent(msg), '_blank');
+}
+
+/* ============================================================= */
+/*  FORMULÁRIO: NOVO / EDITAR AGENDAMENTO                         */
+/* ============================================================= */
+let formAvulso=false;
+function abrirNovoAg(){ abrirFormAg(null); }
+function abrirEditarAg(id){ abrirFormAg(buscarAg(id)); }
+
+function abrirFormAg(ag){
+  const ed=!!ag;
+  const data = ag ? ag.data : (dataSel || hojeYmd());
+  const hora = ag ? ag.horaInicio : proximaHoraLivre(data);
+  const semServicos = estado.servicos.length===0;
+  formAvulso = ag ? !ag.servicoId : semServicos;
+
+  const editAttr = ed ? ' data-edit="'+ag.id+'"' : '';
+  let opcoes='<option value="">— escolha o serviço —</option>';
+  estado.servicos.forEach(s=>{
+    const sel = ag && ag.servicoId===s.id ? ' selected':'';
+    opcoes+='<option value="'+s.id+'"'+sel+'>'+esc(s.nome)+' • '+s.duracao+'min • '+reais(s.preco)+'</option>';
+  });
+  opcoes+='<option value="__avulso"'+(formAvulso?' selected':'')+'>✏️ Outro serviço (digitar)</option>';
+
+  let h='<div class="folha-cabeca"><h2>'+(ed?'Editar horário':'Novo horário')+'</h2><button class="fechar" onclick="fecharModal()">✕</button></div>';
+  h+='<div class="campo"><label>Nome do cliente</label><input id="fNome" value="'+esc(ag?ag.clienteNome:'')+'" placeholder="Ex.: João da Silva" oninput="atualizarFormAg()"></div>';
+  h+='<div class="campo"><label>WhatsApp do cliente</label><input id="fWhats" type="tel" inputmode="numeric" value="'+esc(ag?ag.clienteWhats:'')+'" placeholder="11 98765-4321" oninput="atualizarFormAg()"><div class="dica">Só números, com DDD. Serve para mandar o lembrete.</div></div>';
+  h+='<div id="avisoFaltas"></div>';
+  h+='<div class="campo"><label>Serviço</label><select id="fServico"'+editAttr+' onchange="onServicoChange()">'+opcoes+'</select>'+
+     (semServicos?'<div class="dica">💡 Dica: cadastre seus serviços na aba <b>Serviços</b> para escolher mais rápido. Por enquanto, é só digitar abaixo.</div>':'')+'</div>';
+  h+='<div id="camposAvulso" style="display:'+(formAvulso?'block':'none')+'">'+
+       '<div class="campo"><label>Nome do serviço</label><input id="fServNome" value="'+esc(ag&&formAvulso?ag.servicoNome:'')+'" placeholder="Ex.: Corte simples" oninput="atualizarFormAg()"></div>'+
+       '<div class="linha2"><div class="campo"><label>Duração (min)</label><input id="fDur" type="number" inputmode="numeric" value="'+(ag&&formAvulso?ag.duracao:'30')+'" oninput="atualizarFormAg()"></div>'+
+       '<div class="campo"><label>Preço (R$)</label><input id="fPreco" type="number" inputmode="decimal" step="0.01" value="'+(ag&&formAvulso?ag.preco:'')+'" placeholder="0,00" oninput="atualizarFormAg()"></div></div>'+
+     '</div>';
+  h+='<div class="linha2"><div class="campo"><label>Dia</label><input id="fData" type="date" value="'+data+'" onchange="atualizarFormAg()"></div>'+
+     '<div class="campo"><label>Começa às</label><input id="fHora" type="time" value="'+hora+'" onchange="atualizarFormAg()"></div></div>';
+  h+='<div class="campo"><label>Observação (opcional)</label><input id="fObs" value="'+esc(ag?ag.obs||'':'')+'" placeholder="Ex.: cliente vai trazer foto"></div>';
+  h+='<div id="resumoTermino" class="aviso-form ok" style="display:none"></div>';
+  h+='<div id="avisoConflito"></div>';
+  h+='<button class="btn primario" style="margin-top:6px" onclick="salvarAg('+(ed?"'"+ag.id+"'":'null')+')">✔️ '+(ed?'Salvar alterações':'Marcar horário')+'</button>';
+  abrirModal(h);
+  atualizarFormAg();
+}
+
+function onServicoChange(){
+  const v=$('fServico').value;
+  formAvulso = (v==='__avulso');
+  $('camposAvulso').style.display = formAvulso?'block':'none';
+  atualizarFormAg();
+}
+
+function dadosServicoForm(){
+  if(formAvulso){
+    return { id:null, nome:($('fServNome')?$('fServNome').value.trim():'')||'Serviço', dur:parseInt($('fDur').value)||30, preco:parseFloat($('fPreco').value)||0 };
+  }
+  const v=$('fServico').value; const s=estado.servicos.find(x=>x.id===v);
+  if(!s) return null;
+  return { id:s.id, nome:s.nome, dur:s.duracao, preco:s.preco };
+}
+
+function atualizarFormAg(){
+  // faltas
+  const w=$('fWhats')?$('fWhats').value:''; const n=$('fNome')?$('fNome').value:'';
+  const faltas=contarFaltas(w,n,$('fServico')&&$('fServico').dataset.edit);
+  const av=$('avisoFaltas');
+  if(av) av.innerHTML = faltas>0 ? '<div class="aviso-form falta">⚠️ Atenção: este cliente já faltou '+faltas+' vez'+(faltas>1?'es':'')+'.</div>' : '';
+
+  const d=dadosServicoForm();
+  const hora=$('fHora')?$('fHora').value:''; const data=$('fData')?$('fData').value:'';
+  const rt=$('resumoTermino');
+  if(d && hora){
+    const fim=minToHora(horaToMin(hora)+d.dur);
+    rt.style.display='block';
+    rt.innerHTML='🕒 Termina às <b>'+fim+'</b>'+(d.preco>0?' • '+reais(d.preco):'');
+  }else if(rt){ rt.style.display='none'; }
+
+  // conflito
+  const ac=$('avisoConflito'); if(ac) ac.innerHTML='';
+  if(d && hora && data){
+    const ini=horaToMin(hora), fim=ini+d.dur;
+    const editId=$('fServico')&&$('fServico').dataset.edit;
+    const chocou=[];
+    estado.agendamentos.filter(a=>a.data===data && a.status!=='cancelado' && a.id!==editId).forEach(a=>{
+      const ai=horaToMin(a.horaInicio), af=ai+(a.duracao||30);
+      if(ini<af && ai<fim) chocou.push(a.horaInicio+' '+a.clienteNome);
+    });
+    estado.bloqueios.filter(b=>b.data===data).forEach(b=>{
+      const bi=horaToMin(b.horaInicio), bf=horaToMin(b.horaFim);
+      if(ini<bf && bi<fim) chocou.push(b.horaInicio+' '+(b.motivo||'bloqueio'));
+    });
+    if(chocou.length && ac){
+      ac.innerHTML='<div class="aviso-form conflito">⚠️ Esse horário se choca com: '+esc(chocou.join(', '))+'.<br>Você pode marcar mesmo assim — é só um aviso.</div>';
+    }
+  }
+}
+
+function salvarAg(editId){
+  const nome=$('fNome').value.trim();
+  if(!nome){ toast('Escreva o nome do cliente'); $('fNome').focus(); return; }
+  const d=dadosServicoForm();
+  if(!d){ toast('Escolha o serviço'); return; }
+  if(formAvulso && !$('fServNome').value.trim()){ toast('Escreva o nome do serviço'); $('fServNome').focus(); return; }
+  const data=$('fData').value, hora=$('fHora').value;
+  if(!data || !hora){ toast('Escolha o dia e a hora'); return; }
+
+  if(editId){
+    const ag=buscarAg(editId);
+    Object.assign(ag, {clienteNome:nome, clienteWhats:$('fWhats').value.trim(), servicoId:d.id, servicoNome:d.nome, duracao:d.dur, preco:d.preco, data, horaInicio:hora, obs:$('fObs').value.trim()});
+    salvar('agendamentos'); toast('Horário atualizado ✔️');
+  }else{
+    estado.agendamentos.push({id:uid(), clienteNome:nome, clienteWhats:$('fWhats').value.trim(), servicoId:d.id, servicoNome:d.nome, duracao:d.dur, preco:d.preco, data, horaInicio:hora, status:'marcado', obs:$('fObs').value.trim(), criadoEm:Date.now()});
+    salvar('agendamentos'); registrarNovo(); toast('Horário marcado! ✔️');
+  }
+  dataSel=data; fecharModal(); render();
+}
+
+function excluirAg(id){
+  const ag=buscarAg(id); if(!ag) return;
+  confirmar('Apagar este horário?', 'O horário de <b>'+esc(ag.clienteNome)+'</b> às '+ag.horaInicio+' será removido. Isso não pode ser desfeito.', 'Sim, apagar', ()=>{
+    estado.agendamentos=estado.agendamentos.filter(a=>a.id!==id); salvar('agendamentos');
+    fecharModal(); render(); toast('Horário apagado');
+  }, true);
+}
+
+function proximaHoraLivre(data){
+  const ab=horaToMin(estado.ajustes.horaAbertura);
+  const fe=horaToMin(estado.ajustes.horaFechamento);
+  const ocup=estado.agendamentos.filter(a=>a.data===data && a.status!=='cancelado').map(a=>[horaToMin(a.horaInicio),horaToMin(a.horaInicio)+(a.duracao||30)])
+    .concat(estado.bloqueios.filter(b=>b.data===data).map(b=>[horaToMin(b.horaInicio),horaToMin(b.horaFim)]));
+  let base = (data===hojeYmd()) ? Math.max(ab, Math.ceil((new Date().getHours()*60+new Date().getMinutes())/15)*15) : ab;
+  for(let t=base; t<fe; t+=15){ if(!ocup.some(o=> t>=o[0] && t<o[1])) return minToHora(t); }
+  return minToHora(Math.min(base, fe-15));
+}
+
+/* ============================================================= */
+/*  BLOQUEIO DE HORÁRIO                                           */
+/* ============================================================= */
+function abrirNovoBloqueio(){ abrirFormBloqueio(null); }
+function abrirDetalheBloqueio(id){
+  const b=buscarBloqueio(id); if(!b) return;
+  let h='<div class="folha-cabeca"><h2>Horário bloqueado</h2><button class="fechar" onclick="fecharModal()">✕</button></div>';
+  h+='<div class="det-linha"><span class="ic">🔒</span><div><b>'+esc(b.motivo||'Indisponível')+'</b></div></div>';
+  h+='<div class="det-linha"><span class="ic">🕒</span><div>'+dataLonga(b.data)+'<br><b>'+b.horaInicio+' às '+b.horaFim+'</b></div></div>';
+  h+='<div class="linha2" style="margin-top:14px"><button class="btn fantasma" onclick="abrirFormBloqueio(buscarBloqueio(\''+b.id+'\'))">✏️ Editar</button>'+
+     '<button class="btn fantasma" style="color:#dc2626;border-color:#fecaca" onclick="excluirBloqueio(\''+b.id+'\')">🗑️ Apagar</button></div>';
+  abrirModal(h);
+}
+function abrirFormBloqueio(b){
+  const ed=!!b;
+  const data=b?b.data:dataSel;
+  const motivos=['Almoço','Folga','Pessoal','Reservado'];
+  let chips='';
+  motivos.forEach(m=>{ chips+='<button type="button" class="chip'+(b&&b.motivo===m?' sel':'')+'" onclick="selMotivo(this,\''+m+'\')">'+m+'</button>'; });
+  let h='<div class="folha-cabeca"><h2>'+(ed?'Editar bloqueio':'Bloquear horário')+'</h2><button class="fechar" onclick="fecharModal()">✕</button></div>';
+  h+='<div class="campo"><label>Motivo</label><input id="bMotivo" value="'+esc(b?b.motivo:'Almoço')+'" placeholder="Ex.: Almoço"><div class="chips">'+chips+'</div></div>';
+  h+='<div class="campo"><label>Dia</label><input id="bData" type="date" value="'+data+'"></div>';
+  h+='<div class="linha2"><div class="campo"><label>Das</label><input id="bIni" type="time" value="'+(b?b.horaInicio:'12:00')+'"></div>'+
+     '<div class="campo"><label>Até</label><input id="bFim" type="time" value="'+(b?b.horaFim:'13:00')+'"></div></div>';
+  h+='<button class="btn primario" onclick="salvarBloqueio('+(ed?"'"+b.id+"'":'null')+')">🔒 '+(ed?'Salvar':'Bloquear')+'</button>';
+  abrirModal(h);
+}
+function selMotivo(el,m){ el.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.remove('sel')); el.classList.add('sel'); $('bMotivo').value=m; }
+function salvarBloqueio(editId){
+  const motivo=$('bMotivo').value.trim()||'Indisponível';
+  const data=$('bData').value, ini=$('bIni').value, fim=$('bFim').value;
+  if(!data||!ini||!fim){ toast('Preencha dia e horas'); return; }
+  if(horaToMin(fim)<=horaToMin(ini)){ toast('A hora final deve ser depois da inicial'); return; }
+  if(editId){ Object.assign(buscarBloqueio(editId), {motivo,data,horaInicio:ini,horaFim:fim}); salvar('bloqueios'); toast('Bloqueio atualizado'); }
+  else { estado.bloqueios.push({id:uid(),motivo,data,horaInicio:ini,horaFim:fim}); salvar('bloqueios'); registrarNovo(); toast('Horário bloqueado 🔒'); }
+  dataSel=data; fecharModal(); render();
+}
+function excluirBloqueio(id){
+  const b=buscarBloqueio(id);
+  confirmar('Liberar este horário?', 'O bloqueio de <b>'+esc(b.motivo)+'</b> será removido.', 'Sim, liberar', ()=>{
+    estado.bloqueios=estado.bloqueios.filter(x=>x.id!==id); salvar('bloqueios'); fecharModal(); render(); toast('Horário liberado');
+  }, true);
+}
+
+/* ============================================================= */
+/*  VISTA: SERVIÇOS                                              */
+/* ============================================================= */
+function renderServicos(){
+  let h='<div class="pagina-titulo">🏷️ Serviços</div>';
+  h+='<button class="btn primario" style="margin-bottom:16px" onclick="abrirFormServico(null)">＋ Novo serviço</button>';
+  if(estado.servicos.length===0){
+    h+='<div class="vazio"><div class="emj">🏷️</div><p>Você ainda não cadastrou serviços.<br>Cadastre o que você faz (corte, barba...) com o preço e quanto tempo leva.</p></div>';
+  }else{
+    estado.servicos.forEach(s=>{
+      h+='<div class="lista-item"><div class="info"><div class="t">'+esc(s.nome)+'</div><div class="d">⏱️ '+s.duracao+' min</div></div>'+
+         '<div class="pos">'+reais(s.preco)+'</div>'+
+         '<button class="mini-btn" onclick="abrirFormServico(estado.servicos.find(x=>x.id===\''+s.id+'\'))">✏️</button></div>';
+    });
+  }
+  $('conteudo').innerHTML=h;
+}
+function abrirFormServico(s){
+  const ed=!!s;
+  let h='<div class="folha-cabeca"><h2>'+(ed?'Editar serviço':'Novo serviço')+'</h2><button class="fechar" onclick="fecharModal()">✕</button></div>';
+  h+='<div class="campo"><label>Nome do serviço</label><input id="sNome" value="'+esc(s?s.nome:'')+'" placeholder="Ex.: Corte de cabelo"></div>';
+  h+='<div class="campo"><label>Duração (minutos)</label><input id="sDur" type="number" inputmode="numeric" value="'+(s?s.duracao:'30')+'">'+
+     '<div class="chips">'+[15,30,45,60].map(m=>'<button type="button" class="chip" onclick="$(\'sDur\').value='+m+'">'+m+' min</button>').join('')+'</div></div>';
+  h+='<div class="campo"><label>Preço (R$)</label><input id="sPreco" type="number" inputmode="decimal" step="0.01" value="'+(s?s.preco:'')+'" placeholder="0,00"></div>';
+  h+='<button class="btn primario" onclick="salvarServico('+(ed?"'"+s.id+"'":'null')+')">✔️ Salvar</button>';
+  if(ed) h+='<button class="btn fantasma" style="margin-top:10px;color:#dc2626;border-color:#fecaca" onclick="excluirServico(\''+s.id+'\')">🗑️ Apagar serviço</button>';
+  abrirModal(h);
+}
+function salvarServico(editId){
+  const nome=$('sNome').value.trim(); if(!nome){ toast('Escreva o nome do serviço'); return; }
+  const dur=parseInt($('sDur').value)||30; const preco=parseFloat($('sPreco').value)||0;
+  if(editId){ Object.assign(estado.servicos.find(x=>x.id===editId),{nome,duracao:dur,preco}); salvar('servicos'); toast('Serviço atualizado ✔️'); }
+  else { estado.servicos.push({id:uid(),nome,duracao:dur,preco}); salvar('servicos'); registrarNovo(); toast('Serviço cadastrado ✔️'); }
+  fecharModal(); render();
+}
+function excluirServico(id){
+  const s=estado.servicos.find(x=>x.id===id);
+  confirmar('Apagar este serviço?', 'O serviço <b>'+esc(s.nome)+'</b> sairá da lista. Os horários já marcados com ele continuam normais.', 'Sim, apagar', ()=>{
+    estado.servicos=estado.servicos.filter(x=>x.id!==id); salvar('servicos'); fecharModal(); render(); toast('Serviço apagado');
+  }, true);
+}
+
+/* ============================================================= */
+/*  VISTA: CLIENTES                                              */
+/* ============================================================= */
+function listaClientes(){
+  const mapa={};
+  estado.agendamentos.forEach(a=>{
+    const chave = soDigitos(a.clienteWhats) || ('n:'+(a.clienteNome||'').trim().toLowerCase());
+    if(!chave) return;
+    if(!mapa[chave]) mapa[chave]={nome:a.clienteNome, whats:a.clienteWhats, total:0, faltas:0, ultimo:'', gasto:0};
+    const c=mapa[chave];
+    c.total++;
+    if(a.status==='faltou') c.faltas++;
+    if(a.status==='atendido') c.gasto+=Number(a.preco)||0;
+    if(a.data>c.ultimo) c.ultimo=a.data;
+    if(a.clienteWhats && !c.whats) c.whats=a.clienteWhats;
+  });
+  return Object.values(mapa).sort((a,b)=> (b.ultimo||'').localeCompare(a.ultimo||''));
+}
+function renderClientes(){
+  const cls=listaClientes();
+  let h='<div class="pagina-titulo">👥 Clientes</div>';
+  if(cls.length===0){
+    h+='<div class="vazio"><div class="emj">👥</div><p>Seus clientes vão aparecer aqui assim que você marcar os primeiros horários.</p></div>';
+  }else{
+    h+='<div class="aberto-info" style="margin-bottom:14px">'+cls.length+' cliente'+(cls.length>1?'s':'')+' na sua agenda</div>';
+    cls.forEach(c=>{
+      const det=[]; det.push('📅 '+c.total+' visita'+(c.total>1?'s':''));
+      if(c.faltas>0) det.push('❌ '+c.faltas+' falta'+(c.faltas>1?'s':''));
+      let h2='';
+      if(c.whats) h2='<button class="mini-btn" style="background:#dcfce7;color:#16a34a" onclick="whatsCliente(\''+soDigitos(c.whats)+'\',\''+esc(primeiroNome(c.nome)).replace(/'/g,"\\'")+'\')">💬</button>';
+      h+='<div class="lista-item"><div class="info"><div class="t">'+esc(c.nome)+(c.faltas>1?' ⚠️':'')+'</div><div class="d">'+det.join('  •  ')+'</div></div>'+h2+'</div>';
+    });
+  }
+  $('conteudo').innerHTML=h;
+}
+function whatsCliente(num,nome){
+  const n=montarWhats(num); if(!n){ toast('Sem WhatsApp'); return; }
+  window.open('https://wa.me/'+n+'?text='+encodeURIComponent('Oi '+nome+'! 😊'), '_blank');
+}
+
+/* ============================================================= */
+/*  VISTA: AJUSTES                                              */
+/* ============================================================= */
+function renderAjustes(){
+  const a=estado.ajustes;
+  let h='<div class="pagina-titulo">⚙️ Ajustes</div>';
+
+  // Backup — em destaque (crítico)
+  h+='<div class="card-ajuste" style="border:2px solid '+rgbaDe(CONFIG.corPrimaria,0.4)+'">'+
+     '<h3>💾 Cópia de segurança</h3>'+
+     '<p class="ajuda">Salve sua agenda no celular. Se trocar de aparelho ou limpar o celular, é só restaurar e não perde nada.</p>'+
+     '<button class="btn primario" style="margin-bottom:10px" onclick="fazerBackup()">💾 Salvar cópia de segurança</button>'+
+     '<button class="btn fantasma" onclick="$(\'arqRestaurar\').click()">📂 Restaurar cópia</button>'+
+     '<input type="file" id="arqRestaurar" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.json,application/json" style="display:none" onchange="restaurarBackup(this)">'+
+     '<p class="ajuda" style="margin:10px 0 0">📄 São baixados <b>2 arquivos</b> de uma vez:<br>• a <b>planilha do Excel</b> (.xlsx) — para você ver sua agenda em tabela;<br>• um <b>arquivo de segurança</b> (.json) — o "cofre" que sempre funciona, mesmo se a planilha for alterada.<br>Guarde os dois. Para restaurar, qualquer um dos dois serve. 👍</p>'+
+     '<p class="ajuda" style="margin:6px 0 0">'+textoUltimoBackup()+'</p>'+
+     '</div>';
+
+  // Horário de funcionamento
+  h+='<div class="secao-titulo">Horário de funcionamento</div>';
+  h+='<div class="card-ajuste"><div class="linha2">'+
+     '<div class="campo" style="margin:0"><label>Abre às</label><input id="ajAbre" type="time" value="'+a.horaAbertura+'" onchange="salvarAjustes()"></div>'+
+     '<div class="campo" style="margin:0"><label>Fecha às</label><input id="ajFecha" type="time" value="'+a.horaFechamento+'" onchange="salvarAjustes()"></div>'+
+     '</div></div>';
+
+  // Mensagem de lembrete
+  h+='<div class="secao-titulo">Mensagem do WhatsApp</div>';
+  h+='<div class="card-ajuste"><p class="ajuda">Essa é a mensagem que o app monta quando você manda lembrete. Você pode mudar as palavras. Os trechos entre colchetes são preenchidos sozinhos.</p>'+
+     '<div class="campo" style="margin:0"><textarea id="ajMsg" onchange="salvarAjustes()">'+esc(a.mensagemLembrete)+'</textarea>'+
+     '<div class="dica">Atalhos: <b>[nome]</b> nome do cliente • <b>[servico]</b> serviço • <b>[quando]</b> hoje/amanhã • <b>[hora]</b> horário • <b>[negocio]</b> nome do comércio</div></div></div>';
+
+  // Dados de demonstração
+  h+='<div class="secao-titulo">Demonstração</div>';
+  h+='<div class="card-ajuste"><h3>Quer ver como funciona cheio?</h3>'+
+     '<p class="ajuda">Carrega uma agenda de exemplo de uma barbearia (3 dias) para você testar. Não atrapalha seus dados de verdade se você ainda não usou.</p>'+
+     '<button class="btn suave" onclick="carregarExemplo()">✨ Carregar exemplo</button></div>';
+
+  // Apagar tudo
+  h+='<div class="card-ajuste" style="border:1px solid #fecaca"><h3 style="color:#dc2626">Apagar tudo</h3>'+
+     '<p class="ajuda">Remove todos os horários, serviços e clientes deste aparelho. Use só se quiser começar do zero. <b>Salve uma cópia antes!</b></p>'+
+     '<button class="btn fantasma" style="color:#dc2626;border-color:#fecaca" onclick="limparTudo()">🗑️ Apagar tudo</button></div>';
+
+  h+='<footer class="rodape">'+esc(CONFIG.rodape||'')+'</footer>';
+  $('conteudo').innerHTML=h;
+}
+function textoUltimoBackup(){
+  const t=estado.meta.ultimoBackup; if(!t) return '';
+  const dias=Math.floor((Date.now()-t)/86400000);
+  if(dias<=0) return '✅ Última cópia: hoje';
+  return '🕒 Última cópia salva há '+dias+' dia'+(dias>1?'s':'');
+}
+function salvarAjustes(){
+  estado.ajustes.horaAbertura=$('ajAbre').value||'08:00';
+  estado.ajustes.horaFechamento=$('ajFecha').value||'20:00';
+  estado.ajustes.mensagemLembrete=$('ajMsg').value;
+  salvar('ajustes'); toast('Ajustes salvos ✔️');
+}
+
+/* ============================================================= */
+/*  BACKUP / RESTAURAR / EXEMPLO / LIMPAR                         */
+/* ============================================================= */
+/* A cópia de segurança é um arquivo Excel (.xlsx) de verdade, com abas:
+   Horários, Serviços, Bloqueios e Ajustes. Gerado e lido em JavaScript puro,
+   sem nenhuma biblioteca externa (zero dependências). */
+
+function dataBR(s){ if(!s) return ''; const p=s.split('-'); return p.length===3 ? z(+p[2])+'/'+z(+p[1])+'/'+p[0] : s; }
+
+function montarPlanilhas(){
+  const rotulo=s=> (STATUS[s]||STATUS.marcado).rotulo;
+  const ags=estado.agendamentos.map(a=>[a.clienteNome||'', a.clienteWhats||'', a.servicoNome||'', Number(a.duracao)||0, Number(a.preco)||0, dataBR(a.data), a.horaInicio||'', rotulo(a.status), a.obs||'']);
+  const servs=estado.servicos.map(s=>[s.nome||'', Number(s.duracao)||0, Number(s.preco)||0]);
+  const blos=estado.bloqueios.map(b=>[b.motivo||'', dataBR(b.data), b.horaInicio||'', b.horaFim||'']);
+  const aj=[['Abre às', estado.ajustes.horaAbertura||''], ['Fecha às', estado.ajustes.horaFechamento||''], ['Mensagem de lembrete', estado.ajustes.mensagemLembrete||'']];
+  return [
+    {nome:'Horários',  headers:['Cliente','WhatsApp','Serviço','Duração (min)','Preço (R$)','Data','Hora','Situação','Observação'], linhas:ags},
+    {nome:'Serviços',  headers:['Serviço','Duração (min)','Preço (R$)'], linhas:servs},
+    {nome:'Bloqueios', headers:['Motivo','Data','Início','Fim'], linhas:blos},
+    {nome:'Ajustes',   headers:['Configuração','Valor'], linhas:aj}
+  ];
+}
+
+function baixarArquivo(nomeArquivo, blob){
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=nomeArquivo; a.rel='noopener';
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ a.remove(); URL.revokeObjectURL(url); }, 1500);
+}
+
+function montarJsonBackup(){
+  return { app:'Agenda Fácil', negocio:CONFIG.nomeNegocio, versao:1, exportadoEm:new Date().toISOString(),
+    dados:{ servicos:estado.servicos, agendamentos:estado.agendamentos, bloqueios:estado.bloqueios, ajustes:estado.ajustes } };
+}
+
+function fazerBackup(){
+  try{
+    const base='agenda-facil-'+hojeYmd();
+    // 1) Planilha do Excel (.xlsx) — para o comerciante ver/imprimir
+    const bytes=gerarXlsx(montarPlanilhas());
+    baixarArquivo(base+'.xlsx', new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    // 2) Backup de segurança (.json) — o "cofre" que nunca quebra, mesmo se mexerem na planilha.
+    //    Vai com um pequeno atraso para o navegador não bloquear o 2º download.
+    setTimeout(()=> baixarArquivo(base+'.json', new Blob([JSON.stringify(montarJsonBackup(),null,2)],{type:'application/json'})), 800);
+    estado.meta.ultimoBackup=Date.now(); estado.meta.novosDesdeBackup=0; estado.meta.lembreteAteAmanha=0; salvar('meta');
+    toast('2 cópias salvas: planilha + segurança 💾');
+    render();
+  }catch(e){ console.error(e); toast('Não consegui gerar os arquivos'); }
+}
+
+function restaurarBackup(input){
+  const f=input.files[0]; if(!f) return; input.value='';
+  const leitor=new FileReader();
+  leitor.onload=async ()=>{
+    try{
+      const buf=leitor.result; const b=new Uint8Array(buf);
+      let dados;
+      if(b[0]===0x50 && b[1]===0x4B){ dados=await importarXlsx(buf); }       // arquivo .xlsx (começa com "PK")
+      else { const d=JSON.parse(new TextDecoder().decode(b)); dados=d.dados||d; } // compatível com cópias .json antigas
+      if((!dados.agendamentos||!dados.agendamentos.length) && (!dados.servicos||!dados.servicos.length)){
+        toast('Esse arquivo não parece uma cópia da Agenda'); return;
+      }
+      confirmar('Restaurar esta cópia?', 'Os horários e serviços de agora vão ser <b>substituídos</b> pelos da cópia. Continuar?', 'Sim, restaurar', ()=>{
+        estado.servicos=dados.servicos||[]; estado.agendamentos=dados.agendamentos||[]; estado.bloqueios=dados.bloqueios||[];
+        if(dados.ajustes) estado.ajustes=Object.assign(AJUSTES_PADRAO(), dados.ajustes);
+        estado.meta.ultimoBackup=Date.now(); estado.meta.novosDesdeBackup=0; estado.meta.lembreteAteAmanha=0;
+        salvarTudo(); fecharConfirm(); irPara('hoje'); toast('Cópia restaurada! ✔️');
+      });
+    }catch(e){ console.error(e); toast('Não consegui ler esse arquivo'); }
+  };
+  leitor.readAsArrayBuffer(f);
+}
+
+/* ---------- Motor de Excel (.xlsx) em JavaScript puro ---------- */
+function xmlEsc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function colLetter(i){ let s=''; i=i+1; while(i>0){ const r=(i-1)%26; s=String.fromCharCode(65+r)+s; i=Math.floor((i-1)/26); } return s; }
+function letterToIndex(L){ L=(L||'').toUpperCase(); let n=0; for(let i=0;i<L.length;i++) n=n*26+(L.charCodeAt(i)-64); return n-1; }
+function normalizar(s){ return (s==null?'':String(s)).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim().replace(/\s+/g,' '); }
+
+let _crcTab;
+function crc32(bytes){
+  if(!_crcTab){ _crcTab=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); _crcTab[n]=c>>>0; } }
+  let c=0xFFFFFFFF; for(let i=0;i<bytes.length;i++) c=_crcTab[(c^bytes[i])&0xFF]^(c>>>8);
+  return (c^0xFFFFFFFF)>>>0;
+}
+
+function sheetXml(headers, linhas){
+  const todas=[headers].concat(linhas); let rows='';
+  todas.forEach((linha,ri)=>{
+    let cells='';
+    (linha||[]).forEach((val,ci)=>{
+      if(val===''||val==null) return;
+      const ref=colLetter(ci)+(ri+1);
+      if(typeof val==='number' && isFinite(val)) cells+='<c r="'+ref+'"><v>'+val+'</v></c>';
+      else cells+='<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+xmlEsc(String(val))+'</t></is></c>';
+    });
+    rows+='<row r="'+(ri+1)+'">'+cells+'</row>';
+  });
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+rows+'</sheetData></worksheet>';
+}
+
+function gerarXlsx(planilhas){
+  const enc=new TextEncoder(); const files=[];
+  const add=(name,str)=> files.push({name, data:enc.encode(str)});
+  let ov=''; planilhas.forEach((p,i)=> ov+='<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>');
+  add('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+ov+'</Types>');
+  add('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+  let sh=''; planilhas.forEach((p,i)=> sh+='<sheet name="'+xmlEsc(p.nome)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>');
+  add('xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+sh+'</sheets></workbook>');
+  let wr=''; planilhas.forEach((p,i)=> wr+='<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>');
+  wr+='<Relationship Id="rId'+(planilhas.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>';
+  add('xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+wr+'</Relationships>');
+  add('xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="1"><fill><patternFill patternType="none"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs></styleSheet>');
+  planilhas.forEach((p,i)=> add('xl/worksheets/sheet'+(i+1)+'.xml', sheetXml(p.headers,p.linhas)));
+  return zipStore(files);
+}
+
+function zipStore(files){
+  const chunks=[]; const central=[]; let offset=0;
+  files.forEach(f=>{
+    const nameBytes=new TextEncoder().encode(f.name);
+    const crc=crc32(f.data); const size=f.data.length;
+    const lh=new Uint8Array(30+nameBytes.length); const dv=new DataView(lh.buffer);
+    dv.setUint32(0,0x04034b50,true); dv.setUint16(4,20,true); dv.setUint16(6,0x0800,true); dv.setUint16(8,0,true);
+    dv.setUint16(10,0,true); dv.setUint16(12,0,true); dv.setUint32(14,crc,true);
+    dv.setUint32(18,size,true); dv.setUint32(22,size,true);
+    dv.setUint16(26,nameBytes.length,true); dv.setUint16(28,0,true); lh.set(nameBytes,30);
+    chunks.push(lh, f.data); central.push({nameBytes,crc,size,offset}); offset+=lh.length+size;
+  });
+  let cdSize=0; const cdChunks=[];
+  central.forEach(c=>{
+    const ch=new Uint8Array(46+c.nameBytes.length); const dv=new DataView(ch.buffer);
+    dv.setUint32(0,0x02014b50,true); dv.setUint16(4,20,true); dv.setUint16(6,20,true); dv.setUint16(8,0x0800,true);
+    dv.setUint16(10,0,true); dv.setUint16(12,0,true); dv.setUint16(14,0,true); dv.setUint32(16,c.crc,true);
+    dv.setUint32(20,c.size,true); dv.setUint32(24,c.size,true); dv.setUint16(28,c.nameBytes.length,true);
+    dv.setUint16(30,0,true); dv.setUint16(32,0,true); dv.setUint16(34,0,true); dv.setUint16(36,0,true);
+    dv.setUint32(38,0,true); dv.setUint32(42,c.offset,true); ch.set(c.nameBytes,46);
+    cdChunks.push(ch); cdSize+=ch.length;
+  });
+  const eocd=new Uint8Array(22); const dv=new DataView(eocd.buffer);
+  dv.setUint32(0,0x06054b50,true); dv.setUint16(8,files.length,true); dv.setUint16(10,files.length,true);
+  dv.setUint32(12,cdSize,true); dv.setUint32(16,offset,true);
+  const total=offset+cdSize+22; const out=new Uint8Array(total); let p=0;
+  chunks.forEach(c=>{ out.set(c,p); p+=c.length; });
+  cdChunks.forEach(c=>{ out.set(c,p); p+=c.length; });
+  out.set(eocd,p); return out;
+}
+
+async function inflateRaw(bytes){
+  if(typeof DecompressionStream==='undefined') throw new Error('sem DecompressionStream');
+  const ds=new DecompressionStream('deflate-raw');
+  const w=ds.writable.getWriter(); w.write(bytes); w.close();
+  const ab=await new Response(ds.readable).arrayBuffer();
+  return new Uint8Array(ab);
+}
+
+async function unzip(buf){
+  const bytes=new Uint8Array(buf); const dv=new DataView(buf);
+  let eocd=-1;
+  for(let i=bytes.length-22;i>=0;i--){ if(dv.getUint32(i,true)===0x06054b50){ eocd=i; break; } }
+  if(eocd<0) throw new Error('zip inválido');
+  const count=dv.getUint16(eocd+10,true); let cd=dv.getUint32(eocd+16,true);
+  const out={};
+  for(let n=0;n<count;n++){
+    if(dv.getUint32(cd,true)!==0x02014b50) break;
+    const method=dv.getUint16(cd+10,true);
+    const compSize=dv.getUint32(cd+20,true);
+    const nameLen=dv.getUint16(cd+28,true);
+    const extraLen=dv.getUint16(cd+30,true);
+    const commentLen=dv.getUint16(cd+32,true);
+    const lho=dv.getUint32(cd+42,true);
+    const name=new TextDecoder().decode(bytes.subarray(cd+46, cd+46+nameLen));
+    const lNameLen=dv.getUint16(lho+26,true); const lExtra=dv.getUint16(lho+28,true);
+    const dataStart=lho+30+lNameLen+lExtra;
+    let data=bytes.subarray(dataStart, dataStart+compSize);
+    if(method===8) data=await inflateRaw(data);
+    else if(method!==0) throw new Error('compressão não suportada');
+    out[name]=data;
+    cd+=46+nameLen+extraLen+commentLen;
+  }
+  return out;
+}
+
+function attrRId(el){ const a=el.attributes; for(let i=0;i<a.length;i++){ if(a[i].name==='r:id'||a[i].localName==='id') return a[i].value; } return null; }
+function parseShared(xmlStr){
+  const doc=new DOMParser().parseFromString(xmlStr,'application/xml'); const sis=doc.getElementsByTagName('si'); const arr=[];
+  for(let i=0;i<sis.length;i++){ const ts=sis[i].getElementsByTagName('t'); let s=''; for(let j=0;j<ts.length;j++) s+=ts[j].textContent; arr.push(s); }
+  return arr;
+}
+function cellValue(c, shared){
+  const t=c.getAttribute('t');
+  if(t==='inlineStr'){ const is=c.getElementsByTagName('is')[0]; if(!is) return ''; const ts=is.getElementsByTagName('t'); let s=''; for(let i=0;i<ts.length;i++) s+=ts[i].textContent; return s; }
+  if(t==='s'){ const v=c.getElementsByTagName('v')[0]; return v? (shared[parseInt(v.textContent)]||'') : ''; }
+  const v=c.getElementsByTagName('v')[0]; return v? v.textContent : '';
+}
+function parseSheetMatrix(xmlStr, shared){
+  const doc=new DOMParser().parseFromString(xmlStr,'application/xml'); const rows=doc.getElementsByTagName('row'); const matrix=[];
+  for(let r=0;r<rows.length;r++){
+    const cs=rows[r].getElementsByTagName('c'); const arr=[];
+    for(let i=0;i<cs.length;i++){ const c=cs[i]; const ref=(c.getAttribute('r')||'').replace(/[0-9]/g,''); let col=letterToIndex(ref); if(col<0) col=arr.length; arr[col]=cellValue(c,shared); }
+    matrix.push(arr);
+  }
+  return matrix;
+}
+
+function parsePreco(v){ if(typeof v==='number') return v; let s=String(v).replace(/[^0-9.,-]/g,''); if(s.indexOf(',')>=0) s=s.replace(/\./g,'').replace(',', '.'); return parseFloat(s)||0; }
+function parseDuracao(v){ if(typeof v==='number') return Math.round(v); const m=String(v).match(/\d+/); return m?parseInt(m[0]):0; }
+function parseData(v){
+  let s=String(v).trim(); let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+  if(m){ let y=m[3]; if(y.length===2) y='20'+y; return y+'-'+z(+m[2])+'-'+z(+m[1]); }
+  m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if(m) return m[1]+'-'+z(+m[2])+'-'+z(+m[3]);
+  if(/^\d+(\.\d+)?$/.test(s)){ const d=new Date(Date.UTC(1899,11,30)+Math.round(parseFloat(s))*86400000); return d.getUTCFullYear()+'-'+z(d.getUTCMonth()+1)+'-'+z(d.getUTCDate()); }
+  return '';
+}
+function parseHora(v){
+  let s=String(v).trim(); let m=s.match(/(\d{1,2}):(\d{2})/); if(m) return z(+m[1])+':'+m[2];
+  if(/^\d*\.\d+$/.test(s)){ const f=parseFloat(s); if(f<1) return minToHora(Math.round(f*24*60)); }
+  return s;
+}
+function statusFromLabel(v){
+  const n=normalizar(v); for(const k in STATUS){ if(normalizar(STATUS[k].rotulo)===n) return k; }
+  if(n.indexOf('atend')>=0) return 'atendido'; if(n.indexOf('falt')>=0) return 'faltou';
+  if(n.indexOf('cancel')>=0) return 'cancelado'; if(n.indexOf('confirm')>=0) return 'confirmado';
+  return 'marcado';
+}
+
+async function importarXlsx(buf){
+  const files=await unzip(buf);
+  const dec=p=> files[p]? new TextDecoder().decode(files[p]) : '';
+  const shared = files['xl/sharedStrings.xml'] ? parseShared(dec('xl/sharedStrings.xml')) : [];
+  const relMap={};
+  { const doc=new DOMParser().parseFromString(dec('xl/_rels/workbook.xml.rels'),'application/xml'); const rs=doc.getElementsByTagName('Relationship'); for(let i=0;i<rs.length;i++) relMap[rs[i].getAttribute('Id')]=rs[i].getAttribute('Target'); }
+  const mats={};
+  { const doc=new DOMParser().parseFromString(dec('xl/workbook.xml'),'application/xml'); const ss=doc.getElementsByTagName('sheet');
+    for(let i=0;i<ss.length;i++){ const nm=ss[i].getAttribute('name'); let target=relMap[attrRId(ss[i])]||''; if(!target) continue; target=target.replace(/^\//,''); if(target.indexOf('xl/')!==0) target='xl/'+target; mats[normalizar(nm)]=parseSheetMatrix(dec(target), shared); } }
+
+  const acharSheet=key=>{ for(const k in mats){ if(k.indexOf(key)>=0) return mats[k]; } return null; };
+  const registros=mat=>{ if(!mat||!mat.length) return {head:[],linhas:[]}; const head=(mat[0]||[]).map(normalizar); const linhas=mat.slice(1).filter(r=>r&&r.some(c=>String(c||'').trim()!=='')); return {head,linhas}; };
+  const idx=(head,...keys)=>{ for(let i=0;i<head.length;i++){ for(const key of keys){ if(head[i]&&head[i].indexOf(key)>=0) return i; } } return -1; };
+
+  const out={servicos:[],agendamentos:[],bloqueios:[],ajustes:null};
+
+  const S=registros(acharSheet('servico'));
+  if(S.linhas.length){ const ci=idx(S.head,'servic','nome'), di=idx(S.head,'dura'), pi=idx(S.head,'prec','preç');
+    S.linhas.forEach(r=>{ const nome=String(r[ci]||'').trim(); if(!nome) return; out.servicos.push({id:uid(),nome,duracao:parseDuracao(r[di]),preco:parsePreco(r[pi])}); }); }
+
+  const H=registros(acharSheet('horario'));
+  if(H.linhas.length){ const ci=idx(H.head,'client','nome'), wi=idx(H.head,'whats','telefone','celular'), si=idx(H.head,'servic'), dui=idx(H.head,'dura'), pi=idx(H.head,'prec','preç'), dai=idx(H.head,'data'), hoi=idx(H.head,'hora','inicio'), sti=idx(H.head,'situa','status'), obi=idx(H.head,'observ');
+    H.linhas.forEach(r=>{ const nome=String(r[ci]||'').trim(); const serv=String(r[si]||'').trim(); if(!nome && !serv) return;
+      out.agendamentos.push({id:uid(),clienteNome:nome,clienteWhats:String(r[wi]||'').trim(),servicoId:null,servicoNome:serv||'Serviço',duracao:parseDuracao(r[dui])||30,preco:parsePreco(r[pi]),data:parseData(r[dai])||hojeYmd(),horaInicio:parseHora(r[hoi])||'09:00',status:statusFromLabel(r[sti]),obs:String(r[obi]||'').trim(),criadoEm:Date.now()}); }); }
+
+  const B=registros(acharSheet('bloqueio'));
+  if(B.linhas.length){ const mi=idx(B.head,'motiv'), dai=idx(B.head,'data'), ii=idx(B.head,'inici','das'), fi=idx(B.head,'fim','ate','até');
+    B.linhas.forEach(r=>{ const dt=parseData(r[dai]); if(!dt) return; out.bloqueios.push({id:uid(),motivo:(String(r[mi]||'').trim()||'Indisponível'),data:dt,horaInicio:parseHora(r[ii])||'12:00',horaFim:parseHora(r[fi])||'13:00'}); }); }
+
+  const A=registros(acharSheet('ajuste'));
+  if(A.linhas.length){ let ki=idx(A.head,'config','ajuste','item'); if(ki<0) ki=0; let vi=idx(A.head,'valor','conteudo'); if(vi<0) vi=1;
+    const aj=AJUSTES_PADRAO();
+    A.linhas.forEach(r=>{ const k=normalizar(r[ki]); const val=String(r[vi]||'').trim();
+      if(k.indexOf('abre')>=0) aj.horaAbertura=parseHora(val)||aj.horaAbertura;
+      else if(k.indexOf('fecha')>=0) aj.horaFechamento=parseHora(val)||aj.horaFechamento;
+      else if(k.indexOf('mensagem')>=0 && val) aj.mensagemLembrete=val; });
+    out.ajustes=aj; }
+
+  return out;
+}
+function limparTudo(){
+  confirmar('Apagar tudo mesmo?', 'Isso remove <b>todos</b> os horários, serviços e clientes deste aparelho.<br><br>Você salvou uma cópia de segurança?', 'Já salvei, continuar', ()=>{
+    fecharConfirm();
+    setTimeout(()=> confirmar('Tem certeza absoluta?', 'Esta é a última confirmação. Depois de apagar <b>não tem como voltar</b>.', 'Sim, apagar tudo', ()=>{
+      estado.servicos=[]; estado.agendamentos=[]; estado.bloqueios=[]; salvarTudo();
+      fecharConfirm(); irPara('hoje'); toast('Tudo apagado');
+    }, true), 250);
+  }, true);
+}
+
+function carregarExemplo(){
+  const fazer=()=>{
+    const h=hojeYmd();
+    const d1=h, d2=somaDias(h,1), d3=somaDias(h,2);
+    estado.servicos=[
+      {id:'s1',nome:'Corte de cabelo',duracao:30,preco:40},
+      {id:'s2',nome:'Barba',duracao:20,preco:30},
+      {id:'s3',nome:'Corte + Barba',duracao:45,preco:60},
+      {id:'s4',nome:'Pézinho / acabamento',duracao:15,preco:15},
+      {id:'s5',nome:'Sobrancelha',duracao:10,preco:10}
+    ];
+    const A=(data,hora,nome,whats,sid,status,obs)=>{ const s=estado.servicos.find(x=>x.id===sid); return {id:uid(),clienteNome:nome,clienteWhats:whats,servicoId:s.id,servicoNome:s.nome,duracao:s.duracao,preco:s.preco,data,horaInicio:hora,status:status||'marcado',obs:obs||'',criadoEm:Date.now()}; };
+    estado.agendamentos=[
+      A(d1,'09:00','Carlos Souza','11988887777','s3','confirmado'),
+      A(d1,'10:00','Marcos Lima','11977776666','s1','atendido'),
+      A(d1,'11:00','Roberto Alves','11966665555','s2','marcado'),
+      A(d1,'14:00','Pedro Henrique','11955554444','s3','confirmado'),
+      A(d1,'15:30','Tiago Nunes','11944443333','s4','marcado'),
+      A(d2,'09:30','Anderson Dias','11933332222','s1','marcado'),
+      A(d2,'10:30','Felipe Castro','11922221111','s3','marcado'),
+      A(d2,'10:45','Bruno Teixeira','11911110000','s2','marcado'),
+      A(d2,'16:00','José Faltão','11900001111','s1','marcado'),
+      A(d3,'09:00','Rafael Moreira','11988889999','s3','marcado'),
+      A(d3,'11:30','Gustavo Pinto','11977778888','s5','marcado')
+    ];
+    // histórico de faltas do "José Faltão"
+    estado.agendamentos.push(A(somaDias(h,-7),'10:00','José Faltão','11900001111','s1','faltou'));
+    estado.agendamentos.push(A(somaDias(h,-3),'15:00','José Faltão','11900001111','s2','faltou'));
+    estado.bloqueios=[
+      {id:uid(),motivo:'Almoço',data:d1,horaInicio:'12:00',horaFim:'13:00'},
+      {id:uid(),motivo:'Almoço',data:d2,horaInicio:'12:00',horaFim:'13:00'}
+    ];
+    salvarTudo(); fecharConfirm(); dataSel=h; irPara('hoje'); toast('Exemplo carregado! ✨');
+  };
+  const temDados = estado.agendamentos.length || estado.servicos.length;
+  if(temDados){
+    confirmar('Carregar exemplo?', 'Isso vai <b>substituir</b> o que está no app agora pela agenda de exemplo. Quer continuar?', 'Sim, carregar', fazer, false);
+  }else fazer();
+}
+function somaDias(s,n){ const d=parseYmd(s); d.setDate(d.getDate()+n); return ymd(d); }
+
+/* ============================================================= */
+/*  MODAIS / TOAST / CONFIRMAÇÃO                                 */
+/* ============================================================= */
+function abrirModal(html){ $('modalConteudo').innerHTML=html; $('overlay').classList.add('ativo'); }
+function fecharModal(){ $('overlay').classList.remove('ativo'); }
+function confirmar(titulo, msg, textoOk, onOk, perigo){
+  let h='<div class="folha-cabeca"><h2>'+titulo+'</h2></div>';
+  h+='<p style="margin:0 0 18px;font-size:15px;line-height:1.5">'+msg+'</p>';
+  h+='<button class="btn '+(perigo?'perigo':'primario')+'" id="confOk">'+textoOk+'</button>';
+  h+='<button class="btn fantasma" style="margin-top:10px" onclick="fecharConfirm()">Cancelar</button>';
+  $('confirmConteudo').innerHTML=h;
+  $('confirmOverlay').classList.add('ativo');
+  $('confOk').onclick=onOk;
+}
+function fecharConfirm(){ $('confirmOverlay').classList.remove('ativo'); }
+let toastT;
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('ver'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('ver'),2600); }
+
+/* iniciar */
+init();
+</script>
+</body>
+</html>
